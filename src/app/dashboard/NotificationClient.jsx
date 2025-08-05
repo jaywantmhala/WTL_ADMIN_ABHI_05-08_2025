@@ -7,6 +7,8 @@ import { ToastContainer, toast } from 'react-toastify';
 import { Bell, X, Check, Mail, AlertTriangle } from 'lucide-react';
 import 'react-toastify/dist/ReactToastify.css';
 
+
+
 export default function NotificationClient() {
   const [notifications, setNotifications] = useState([]);
   const [sidebarOpen, setSidebarOpen] = useState(false);

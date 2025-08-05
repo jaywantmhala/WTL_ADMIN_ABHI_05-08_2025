@@ -5,7 +5,6 @@ import axios from "axios";
 import { FaEnvelope, FaLock } from "react-icons/fa";
 import { useRouter } from "next/navigation";
 import { getMessaging, getToken, onMessage } from 'firebase/messaging';
-import { messaging} from '../../firebase-config';
 
 export default function Login() {
   // State to store username and password input
@@ -34,45 +33,52 @@ export default function Login() {
       // Store user data in localStorage
       localStorage.setItem("user", JSON.stringify(data));
 
-      
-      if ("serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/firebase-messaging-sw.js")
-        .then((registration) => {
-          console.log("Service Worker registered:", registration);
 
-          // Get token
-          getToken(messaging, {
-            vapidKey: "BFeBBpUyxnCf54AL_Z16F357mX3oYFetAsdoMNhMrBmd1rPSFbpfFidAmq4Ho2NKNeSLe_7ogKudgk6lx8w5mts",
-            serviceWorkerRegistration: registration,
-          })
-            .then((currentToken) => {
-              if (currentToken) {
-                console.log("FCM Token:", currentToken);
-                // Send to backend if needed
-               const user = JSON.parse(localStorage.getItem("user"));
-const userId = user?.id; // or get from Redux/context
-                 console.log("userId", userId);
+      // Initialize Firebase messaging only on client side
+      if (typeof window !== 'undefined' && "serviceWorker" in navigator) {
+        try {
+          const { messaging } = await import('../../firebase-config');
 
-            fetch("https://api.worldtriplink.com/api/register-admin-token", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify({
-                fcmToken: currentToken,
-                userId: userId
+          navigator.serviceWorker
+            .register("/firebase-messaging-sw.js")
+            .then((registration) => {
+              console.log("Service Worker registered:", registration);
+
+              // Get token
+              getToken(messaging, {
+                vapidKey: "BFeBBpUyxnCf54AL_Z16F357mX3oYFetAsdoMNhMrBmd1rPSFbpfFidAmq4Ho2NKNeSLe_7ogKudgk6lx8w5mts",
+                serviceWorkerRegistration: registration,
               })
+                .then((currentToken) => {
+                  if (currentToken) {
+                    console.log("FCM Token:", currentToken);
+                    // Send to backend if needed
+                   const user = JSON.parse(localStorage.getItem("user"));
+    const userId = user?.id; // or get from Redux/context
+                     console.log("userId", userId);
+
+                fetch("https://api.worldtriplink.com/api/register-admin-token", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json"
+                  },
+                  body: JSON.stringify({
+                    fcmToken: currentToken,
+                    userId: userId
+                  })
+                });
+                  } else {
+                    console.log("No registration token available.");
+                  }
+                })
+                .catch((err) => {
+                  console.error("An error occurred while retrieving token.", err);
+                });
             });
-              } else {
-                console.log("No registration token available.");
-              }
-            })
-            .catch((err) => {
-              console.error("An error occurred while retrieving token.", err);
-            });
-        });
-    }
+        } catch (error) {
+          console.error("Failed to initialize Firebase messaging:", error);
+        }
+      }
 
       // If the response contains a redirectUrl, use it; otherwise redirect to home page
       if (data.redirectUrl) {
@@ -89,11 +95,18 @@ const userId = user?.id; // or get from Redux/context
   };
 
   useEffect(() => {
-  onMessage(messaging, (payload) => {
-    console.log('Message received:', payload);
-    // You can show in-app toast/notification here
-  });
-}, []);
+    // Initialize Firebase messaging listener only on client side
+    if (typeof window !== 'undefined') {
+      import('../../firebase-config').then(({ messaging }) => {
+        onMessage(messaging, (payload) => {
+          console.log('Message received:', payload);
+          // You can show in-app toast/notification here
+        });
+      }).catch((error) => {
+        console.error("Failed to initialize Firebase messaging listener:", error);
+      });
+    }
+  }, []);
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100">

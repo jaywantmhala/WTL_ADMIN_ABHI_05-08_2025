@@ -5,7 +5,8 @@ import { FaBusinessTime, FaCheck, FaUsers, FaCar, FaTimes } from 'react-icons/fa
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
-import NotificationClient from "./NotificationClient";
+import dynamic from 'next/dynamic';
+const NotificationClient = dynamic(() => import('./NotificationClient'), { ssr: false });
 
 import { FaBell } from 'react-icons/fa'; // Already imported other Fa icons
 
